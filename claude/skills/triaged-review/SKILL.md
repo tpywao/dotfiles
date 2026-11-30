@@ -38,6 +38,18 @@ BASE=$(git merge-base origin/<既定ブランチ> <ブランチ>)
 BASE=$(git merge-base @{upstream} HEAD 2>/dev/null || git merge-base main HEAD 2>/dev/null || git rev-parse --verify -q HEAD~1)
 ```
 
+cloud のセッションでは GitHub のプロキシが GraphQL を拒否し、`gh pr view` と `gh pr diff` が `GitHub GraphQL is not available from Claude Code sessions` の 403 で失敗する。そのときは REST の `gh api` で同じ情報を取る（手順 2 の保存でも同じ）。
+
+```bash
+# baseRefName・headRefOid・body・author・title・url に当たるもの
+gh api 'repos/{owner}/{repo}/pulls/<N>' --jq '{baseRefName: .base.ref, headRefOid: .head.sha, body, author: .user.login, title, url: .html_url}'
+# commits と files
+gh api 'repos/{owner}/{repo}/pulls/<N>/commits' --paginate --jq '.[] | {oid: .sha, message: .commit.message}'
+gh api 'repos/{owner}/{repo}/pulls/<N>/files' --paginate --jq '.[].filename'
+# gh pr diff の全文
+gh api 'repos/{owner}/{repo}/pulls/<N>' -H 'Accept: application/vnd.github.diff'
+```
+
 `git rev-parse` は `--verify` が無いと、解決できなかった引数（`HEAD~1` の文字列）をそのまま出力する。引数なしで `BASE` が空になったら（コミットが 1 つしかないリポジトリ）、比べる相手が無いので、パスを指定し直すようユーザーに頼む。
 
 引数なしの `BASE` は、`code-review` が引数なしで見る範囲（`@{upstream}...HEAD`、upstream が無ければ `main...HEAD`、`main` も無ければ `HEAD~1` に、作業ツリーの変更を足したもの）に合わせる。`code-review` は既定ブランチを調べず `main` という名前を決め打ちしているので、こちらも既定ブランチではなく `main` を使う。`A...B` の差分は A と B の merge-base から B までの差分なので、反証と `code-review` が同じ変更を見ることになり、手順 3 でコミット済みの変更が既存と判定されることもない。ただし未追跡の新規ファイルは `code-review` の比較の範囲（`git diff`）に入らない。`code-review` が拾うこともあるが保証は無いので、反証には必ず渡す。push 済みのブランチでは upstream が自分のリモートブランチになるので、まだ push していないコミットと作業ツリーの変更だけが対象になる。既定ブランチが `main` 以外で upstream も無いリポジトリでは、直前の 1 コミットと作業ツリーの変更だけが対象になる。ブランチ全体を見たいときはブランチ名を渡す。
@@ -52,7 +64,7 @@ BASE=$(git merge-base @{upstream} HEAD 2>/dev/null || git merge-base main HEAD 2
 レビュー対象の変更そのものを `skeptic` で反証する。`code-review` の指摘や手順 3・4 の選別の判断は渡さない。渡すと反証が選別結果の確認にとどまり、`code-review` が拾わなかった問題を拾えない。結果に依存しないので、`code-review` を待たずに始める。
 
 1. 対象をスクラッチパッドの新しいファイルに保存する。先頭にリポジトリのパス、手順 1 で決めた head と `BASE`、作業ツリーの `HEAD` を書き、反証する側が周辺のコードを自分で読めるようにする。作業ツリーがレビュー対象の head と一致するとは限らない（他人の PR を手元のブランチのまま見るなど）ので、head と `BASE` は値として書く。引数なしは head を「作業ツリー（`HEAD` に未コミットの変更を足したもの）」と書く。
-   - **PR**: `gh pr view <N> --json number,title,body,baseRefName,headRefOid,commits,files,url` と `gh pr diff <N>` の全文
+   - **PR**: `gh pr view <N> --json number,title,body,baseRefName,headRefOid,commits,files,url` と `gh pr diff <N>` の全文（403 になる環境では手順 1 の `gh api` で取る）
    - **ブランチ**: ブランチ名、`git log ${BASE}..<ブランチ>` のコミットメッセージ、`git diff ${BASE} <ブランチ>` の全文
    - **引数なし**: 現在のブランチ名、`git log ${BASE}..HEAD` のコミットメッセージ、`git diff ${BASE}` の全文（コミット済みと未コミットの変更の両方が入る）、`git ls-files --others --exclude-standard --full-name -- ':/'` で挙がる未追跡の新規ファイルの中身（`git diff` には出ない。`':/'` が無いと cwd より下しか挙がらず、`--full-name` が無いとパスが cwd からの相対になって `git diff` のパスと揃わない）
    - **パス**: 保存せず、そのパスを次でそのまま渡す。先頭の情報も書かない（絶対パスでどのリポジトリかは分かる）

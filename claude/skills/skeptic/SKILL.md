@@ -29,6 +29,7 @@ description: Use when 直前に生成・提示した成果物（文章・設計�
 - ファイルパス指定の場合はそのファイルをそのまま使う
 - ディレクトリ指定の場合は、ディレクトリの絶対パスと、配下のファイルの絶対パスの一覧（`fd -L --hidden --no-require-git -E .git --type f --absolute-path . <ディレクトリ>`）を 1 ファイルに保存する。`--type f` はシンボリックリンクを含めないので、`-L` でリンク先をたどって拾う（無いと、ファイル単位でリンクを張った `~/.claude/agents` のようなディレクトリの一覧が空になる）。`--hidden` が無いと隠しファイルが黙って抜ける。依存やビルドの出力などの `.gitignore` の対象は意図して外す（入れると一覧が数千件になり、肝心のファイルを読み切れない）。fd は git リポジトリの中でしか `.gitignore` を効かせないので、`--no-require-git` で git 管理外のディレクトリでも効かせる。`-E .git` は `--hidden` で入る git の内部ファイルを外す。中身は写さない（エージェントが各ファイルを読む）
 - PR が対象の場合は、`gh pr view --json` のメタデータと `gh pr diff` の全文を 1 ファイルに保存する
+  - cloud のセッションでは GitHub のプロキシが GraphQL を拒否し、`gh pr` が `GitHub GraphQL is not available from Claude Code sessions` の 403 で失敗する。REST の `gh api 'repos/{owner}/{repo}/pulls/<N>'` でメタデータを、同じパスに `-H 'Accept: application/vnd.github.diff'` を付けて diff を取る
 
 ### 3. skeptic エージェントへ dispatch
 
