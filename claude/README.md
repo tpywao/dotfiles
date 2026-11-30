@@ -128,13 +128,19 @@ curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/claude/skills/<
 
 - curl が無ければ python3 の urllib.request で同じ URL を取る
 - 取れなければ、手順を推測で補わず、エラーをユーザーに伝えて止まる
-- 本文の $ARGUMENTS は、このスキルに渡された引数（"$ARGUMENTS"）に読み替える
+- 取った本文に出てくる、ドル記号の付いた ARGUMENTS は、このスキルに渡された引数「$ARGUMENTS」に読み替える
 ````
+
+入口の本文には `$ARGUMENTS` を 1 か所にしか書かない。スキルを読み込むと入口の本文にある `$ARGUMENTS` はすべて渡された引数に置き換わるので、「`$ARGUMENTS` を引数に読み替える」と 2 か所に書くと両方が引数になり、何を読み替えるのかが消える（2026-11-30 に cloud のセッションで確認）。
 
 `skeptic` の入口には、エージェント定義の取得元（`claude/agents/skeptic.md` の同じ形の URL）も書く。cloud には `skeptic` エージェントが無く、`skeptic` スキルは `general-purpose` にこの本文を渡して代わりにする。
 
 - 上げるときは入口の SKILL.md をスキル名のフォルダに入れて zip にする。フォルダ名が `name` と一致しないと上げられない
-- 上げ直しが要るのは、`description` を変えたとき、スキルを足したとき、本文の置き場所を変えたときだけ
+- 上げ直しが要るのは、入口に写したもの・書いたものを変えたときだけ。次のどれかに当たる
+  - `description` を変えたとき
+  - スキルを足したとき
+  - 入口が取る URL が変わったとき（スキルの本文やエージェント定義のパス、リポジトリの owner・名前、既定ブランチの名前）
+  - 入口の文面そのもの（上の形）を変えたとき
 - claude.ai が受け付ける frontmatter は `name`・`description`・`license`・`compatibility`・`metadata`・`allowed-tools` だけ。ほかのキーがあると上げられない
 - 本文の取得は main の最新を読む。main に入った変更は確認なしに cloud のセッションの手順になる
 - 手元のターミナルでも、claude.ai にログインしていればアカウントのスキルが `~/.claude/skills/synced/` に同期される。同じ名前のローカルのスキルが優先され、同期した側は `anthropic-skills:<name>` でしか呼べない
