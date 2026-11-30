@@ -105,6 +105,41 @@ MCP サーバーの登録先 `~/.claude.json` は、Claude Code 自身がセッ�
 
 `complexity` は `settings.json` の `skillOverrides` で `name-only` にしている。Claude には名前だけが提示され、説明文は常駐しない（`/complexity` での呼び出しはそのまま使える）。
 
+### cloud のセッションで使うスキル（claude.ai に置く入口）
+
+cloud のセッション（claude.ai/code）と scheduled task は、手元の `~/.claude/skills/` と `~/.claude/agents/` を読まない。読むのは、claude.ai アカウントで有効にしたスキルと、clone したリポジトリの `.claude/` だけ（2026-11-30 に code.claude.com のドキュメントで確認）。
+
+cloud でも使うスキルは、本文を GitHub から取って従うだけの入口の SKILL.md を claude.ai の `customize/skills/yours` に上げる。このリポジトリは公開なので、cloud の環境の既定の許可先にある `raw.githubusercontent.com` から main の本文を取れる。dotfiles を直しても上げ直しは要らない。入口を置いているのは `triaged-review` と、そこから呼ぶ `skeptic` の 2 つ。
+
+入口の SKILL.md の形（`<owner>/<repo>` はこのリポジトリ。URL にユーザー名が入るので、入口はこのリポジトリに置かない）:
+
+````markdown
+---
+name: <スキル名>
+description: <このリポジトリの SKILL.md の description をそのまま写す>
+---
+
+手順の本文は公開リポジトリにある。Bash で原文のまま取って読み、その手順に従う。
+WebFetch は使わない（要約されて手順が欠けることがある）。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/claude/skills/<スキル名>/SKILL.md
+```
+
+- curl が無ければ python3 の urllib.request で同じ URL を取る
+- 取れなければ、手順を推測で補わず、エラーをユーザーに伝えて止まる
+- 本文の $ARGUMENTS は、このスキルに渡された引数（"$ARGUMENTS"）に読み替える
+````
+
+`skeptic` の入口には、エージェント定義の取得元（`claude/agents/skeptic.md` の同じ形の URL）も書く。cloud には `skeptic` エージェントが無く、`skeptic` スキルは `general-purpose` にこの本文を渡して代わりにする。
+
+- 上げるときは入口の SKILL.md をスキル名のフォルダに入れて zip にする。フォルダ名が `name` と一致しないと上げられない
+- 上げ直しが要るのは、`description` を変えたとき、スキルを足したとき、本文の置き場所を変えたときだけ
+- claude.ai が受け付ける frontmatter は `name`・`description`・`license`・`compatibility`・`metadata`・`allowed-tools` だけ。ほかのキーがあると上げられない
+- 本文の取得は main の最新を読む。main に入った変更は確認なしに cloud のセッションの手順になる
+- 手元のターミナルでも、claude.ai にログインしていればアカウントのスキルが `~/.claude/skills/synced/` に同期される。同じ名前のローカルのスキルが優先され、同期した側は `anthropic-skills:<name>` でしか呼べない
+- claude.ai のチャットにも読み込まれるが、git の作業ツリー・`/code-review`・サブエージェントが無いので `triaged-review` の手順は実行できない
+
 ### 外部スキル（Skillfile によるマニフェスト管理）
 
 外部リポジトリ由来のスキルは実体をこのリポジトリに置かず（vendoring しない）、`claude/Skillfile`（`<owner>/<repo> <skill> <pin>` の行形式）をマニフェストとして管理する。`claude/install.sh` の `install_external_skills` が `gh skill install --pin` で `~/.claude/skills/` へ導入する。
