@@ -28,6 +28,7 @@ description: Use when 直前に生成・提示した成果物（文章・設計�
 - 会話中の成果物はスクラッチパッドのファイルに**全文そのまま**保存する（要約・編集・整形をしない）
 - ファイルパス指定の場合はそのファイルをそのまま使う
 - ディレクトリ指定の場合は、ディレクトリの絶対パスと、配下のファイルの絶対パスの一覧（`fd -L --hidden --no-require-git -E .git --type f --absolute-path . <ディレクトリ>`）を 1 ファイルに保存する。`--type f` はシンボリックリンクを含めないので、`-L` でリンク先をたどって拾う（無いと、ファイル単位でリンクを張った `~/.claude/agents` のようなディレクトリの一覧が空になる）。`--hidden` が無いと隠しファイルが黙って抜ける。依存やビルドの出力などの `.gitignore` の対象は意図して外す（入れると一覧が数千件になり、肝心のファイルを読み切れない）。fd は git リポジトリの中でしか `.gitignore` を効かせないので、`--no-require-git` で git 管理外のディレクトリでも効かせる。`-E .git` は `--hidden` で入る git の内部ファイルを外す。中身は写さない（エージェントが各ファイルを読む）
+  - `fd` が無い環境（cloud のセッションなど）では、git 管理下のディレクトリなら `cd <ディレクトリ> && git ls-files -co --exclude-standard | sed "s|^|$PWD/|"`、git 管理外なら `find -L <ディレクトリの絶対パス> -type f -not -path '*/.git/*'` で一覧を作る。前者は `.gitignore` の対象を外し、隠しファイルと未追跡のファイルを含める（`-c` が追跡中、`-o` が未追跡）。後者は `.gitignore` を効かせないので、依存やビルドの出力が混ざったら一覧から外す
 - PR が対象の場合は、`gh pr view --json` のメタデータと `gh pr diff` の全文を 1 ファイルに保存する
   - cloud のセッションでは GitHub のプロキシが GraphQL を拒否し、`gh pr view` が `GitHub GraphQL is not available from Claude Code sessions` の 403 で失敗する（`gh pr diff` は REST を使うので通る）。メタデータは REST の `gh api 'repos/{owner}/{repo}/pulls/<N>'` で取る
 
