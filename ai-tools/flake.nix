@@ -36,7 +36,7 @@
             ];
           };
 
-          npmDepsHash = "sha256-nFCdUMEkNx2aeBL8nurCzcLHO57t1zBxOHFPnrhkTWU=";
+          npmDepsHash = "sha256-pljj+M0LZFFimeKeQntzyzpx2XHO8BRuLZPJ+eGd8ag=";
           # fetcher 形式を明示(lockfile 更新時は npmDepsHash と合わせて再計算)
           npmDepsFetcherVersion = 2;
 
