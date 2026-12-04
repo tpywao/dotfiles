@@ -24,7 +24,9 @@
       "Bash(git diff * --output*)",
       "Bash(git diff --output*)",
       "Bash(git show * --output*)",
-      "Bash(git show --output*)"
+      "Bash(git show --output*)",
+      "Read(//**/.env)",
+      "Read(~/.aws/**)"
     ],
     "allow": []
   },
