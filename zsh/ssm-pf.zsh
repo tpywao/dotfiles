@@ -74,7 +74,7 @@ _ssm_pf_format() {
 _ssm_pf_select() {
   local label=$1
   fzf --multi --reverse \
-    --prompt "[$label] Enter で起動/停止を切り替え > " \
+    --prompt "[$label] Tab で複数選択、Enter で起動/停止を切り替え > " \
     --preview "cat $(_ssm_pf_log_dir)/{1}.log 2>/dev/null || echo ログなし" \
     --preview-window down,6 | awk '{print $1}'
 }
