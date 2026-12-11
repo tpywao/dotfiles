@@ -39,6 +39,9 @@ bindkey "$terminfo[kcbt]" menu-select
 if (( $+functions[zsh-defer] )); then
   zsh-defer bindkey " " abbr-expand-and-insert
   zsh-defer bindkey "^M" abbr-expand-and-accept
+  # zsh-abbr は既定（ABBR_DEFAULT_BINDINGS）で Ctrl+Space を magic-space に割り当てる。
+  # ロードが keybinds.zsh より後になるので、下の fzf-select-src を割り当て直す
+  zsh-defer bindkey "^@" fzf-select-src
 fi
 ## fzf widgets (関数定義は fzf/fzf.functions.zsh)
 bindkey "^@" fzf-select-src
