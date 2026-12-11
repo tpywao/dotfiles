@@ -155,6 +155,7 @@ curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/claude/skills/<
 | `archify` | tt-a1i/archify |
 | `find-skills` | vercel-labs/skills |
 | `gh-stack` | github/gh-stack |
+| `i-have-adhd` | ayghri/i-have-adhd |
 
 方針:
 
