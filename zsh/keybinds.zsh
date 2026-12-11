@@ -31,8 +31,18 @@ zmodload zsh/complist
 bindkey "^I" menu-select
 bindkey "$terminfo[kcbt]" menu-select
 ## zsh-abbr
-bindkey " " abbr-expand-and-insert
-bindkey "^M" abbr-expand-and-accept
+# zsh-abbr は zsh-defer で遅延ロードするため、ここで割り当てるとロード前に押した
+# スペースと Enter が "No such widget" で捨てられる（端末アプリがシェル起動直後に
+# コマンドを流し込むと空白が消え、Enter も効かない）。zsh-defer は登録順に実行する
+# ので、zsh-abbr の source より後に割り当てが走る。ロード前は既定の self-insert と
+# accept-line のまま。
+if (( $+functions[zsh-defer] )); then
+  zsh-defer bindkey " " abbr-expand-and-insert
+  zsh-defer bindkey "^M" abbr-expand-and-accept
+  # zsh-abbr は既定（ABBR_DEFAULT_BINDINGS）で Ctrl+Space を magic-space に割り当てる。
+  # ロードが keybinds.zsh より後になるので、下の fzf-select-src を割り当て直す
+  zsh-defer bindkey "^@" fzf-select-src
+fi
 ## fzf widgets (関数定義は fzf/fzf.functions.zsh)
 bindkey "^@" fzf-select-src
 bindkey "^R" fzf-select-history
