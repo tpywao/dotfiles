@@ -152,7 +152,6 @@ curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/claude/skills/<
 
 | スキル | 出所 |
 | --- | --- |
-| `archify` | tt-a1i/archify |
 | `find-skills` | vercel-labs/skills |
 | `gh-stack` | github/gh-stack |
 | `i-have-adhd` | ayghri/i-have-adhd |
