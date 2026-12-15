@@ -90,6 +90,7 @@ MCP サーバーの登録先 `~/.claude.json` は、Claude Code 自身がセッ�
 
 | スキル | 用途 |
 | --- | --- |
+| `ax-fetch` | ax で HTTP フェッチするときの打ち切り・64KB 切れ・ヘッダ省略の注意 |
 | `claude-add-config` | ~/.claude/ への設定追加と symlink 同期 |
 | `claude-env-audit` | Claude Code 環境の定期監査 |
 | `claude-learn` | 会話で得た学びをメモリ / CLAUDE.md / スキルへ反映 |
@@ -102,6 +103,7 @@ MCP サーバーの登録先 `~/.claude.json` は、Claude Code 自身がセッ�
 | `pr-format` | PR タイトル・本文のフォーマット |
 | `pr-selfcheck` | PR を出す前に diff を走査し、レビュー負荷を上げる要因を本文の追記案にする |
 | `qa-test-request` | QA にチケットのコメントで UI テストを依頼する文面（準備データ・テスト項目・依頼）を作る |
+| `worktree-flow` | worktree を切る前の衝突確認と、PR マージ後の worktree・ブランチの片付け |
 
 `complexity` は `settings.json` の `skillOverrides` で `name-only` にしている。Claude には名前だけが提示され、説明文は常駐しない（`/complexity` での呼び出しはそのまま使える）。
 
