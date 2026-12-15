@@ -1,6 +1,6 @@
 ---
 name: drawio
-description: Use when draw.io（diagrams.net）の図を作る・直すとき。.drawio を生成して SVG / PNG に書き出す、AWS 構成図を公式アイコンで描く、あとから人が編集できる形で図を残す、書き出した図をページや Artifact に埋め込むときに使う。閲覧専用の HTML 図でよければ archify を使う。
+description: Use when draw.io（diagrams.net）の図を作る・直すとき。.drawio を生成して SVG / PNG に書き出す、AWS 構成図を公式アイコンで描く、あとから人が編集できる形で図を残す、書き出した図をページや Artifact に埋め込むときに使う。
 ---
 
 # drawio — draw.io で図を作る
