@@ -95,8 +95,8 @@
     "superpowers@claude-plugins-official": true,
     "playwright@claude-plugins-official": true,
     "genshijin@genshijin": true,
-    "frontend-design@anthropic-plugin-directory": true,
-    "code-review@anthropic-plugin-directory": true
+    "frontend-design@anthropic-plugin-directory": false,
+    "code-review@anthropic-plugin-directory": false
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
