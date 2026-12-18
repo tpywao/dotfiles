@@ -61,11 +61,8 @@ worktree にあるスキル・エージェント定義の変更は、`~/.claude/
 - `zsh/` 配下のスクリプト（`check.zsh`・`load-log.zsh`）を変更するときは、先に `zsh/AGENTS.md`（対応するテストと挙動の制約）を読む
 
 ### Nix/Flake 管理
-- `nix/` 配下を変更するときは、先に `nix/AGENTS.md`（マシンごとの構成、パッケージの置き場所）を読む
+- `nix/` 配下を変更するとき、`nix flake check` など評価を伴う nix コマンドを流すときは、先に `nix/AGENTS.md`（マシンごとの構成、パッケージの置き場所、`--impure` が要る理由）を読む
 - `flake.lock` は自動生成。手書き編集せず `nix flake update` で更新する
-- `nix flake check --impure` で構文確認可
-  - `--impure` 必須: `nix/home.nix` が `builtins.getEnv` で `USER` / `HOME` を取得しているため、pure 評価では両者が空文字列になり `home.homeDirectory` の型エラー（`is not of type 'absolute path'`）で失敗する
-  - `flake check` だけでなく `nix build` / `home-manager switch --flake .#$DOTFILES_MACHINE --impure` など評価を伴うコマンドすべてに `--impure` が要る
 - **このリポジトリを shallow clone で置かない。** nix が flake の `revCount` を得られず `getting Git object '<sha>': object not found` で失敗する。判定と解消は `nix/AGENTS.md`
 
 ### Claude Code 設定

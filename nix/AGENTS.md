@@ -4,6 +4,12 @@
   - `home.packages` はリスト型オプションで、複数モジュールの定義は自動的に concat（マージ）される（後勝ち上書きではない）。マシン固有パッケージは `work-mac.nix` に追加分だけ列挙する（`packages.nix` を再 import すると二重登録になる）
   - 共通パッケージは `nix/packages.nix`、マシン固有は `nix/work-mac.nix` に書く
 
+## 評価を伴うコマンドには `--impure` を付ける
+
+`nix flake check --impure` で構文を確認できる。`flake check` だけでなく `nix build` / `home-manager switch --flake .#$DOTFILES_MACHINE --impure` など、評価を伴うコマンドすべてに `--impure` が要る。
+
+理由: `nix/home.nix` が `builtins.getEnv` で `USER` / `HOME` を取得しているため、pure 評価では両者が空文字列になり `home.homeDirectory` の型エラー（`is not of type 'absolute path'`）で失敗する。
+
 ## shallow clone で置かない
 
 **このリポジトリを shallow clone で置かない。** nix は flake の `revCount` を得るために履歴を全走査するため、shallow clone では境界の先を読もうとして `getting Git object '<sha>': object not found` で失敗する。`nix flake check` も `home-manager switch` も通らなくなる。
