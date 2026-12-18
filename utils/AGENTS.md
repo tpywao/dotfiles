@@ -60,3 +60,9 @@
 - **その場の復旧**: `.premerge.<ts>` を `dst` へ戻す。ただし dotfiles 側の更新も巻き戻り、次の実行で再び `[dropped]` になる
 
 そのマシンだけで使いたい許可は、グローバルではなくプロジェクトの `.claude/settings.local.json` に置く（`merge_config` の対象外なので消えない）。
+
+### 復旧が要らない `[dropped]`
+
+配列の要素は丸ごと比べるので、dotfiles 側で要素の中身を変えただけでも、変える前の要素が `[dropped]` に出る。`claude/settings.json` の `hooks` で、既存の組（`{"matcher": ..., "hooks": [...]}`）に hook を足したときがこれに当たる。`hooks.Stop` の組に 1 つ足すと、足す前の組が `[dropped]` に出る。
+
+消えた組の hook が、マージ後の同じイベントの組にすべて入っていれば、失ったものは無く復旧は要らない。確かめたあと `.premerge.<ts>` は消してよい。

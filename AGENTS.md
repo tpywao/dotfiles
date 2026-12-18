@@ -42,6 +42,15 @@
 
 worktree にあるスキル・エージェント定義の変更は、`~/.claude/` のリンクを試すあいだだけ worktree へ向けて試す。手順と注意点は `claude/README.md` の「worktree にあるスキル・エージェント定義の変更を試す」。
 
+### 外部のファイルを取り込むとき
+
+他のリポジトリのスクリプトなどをこのリポジトリへコピーして配るときの規則。外部スキルは `claude/Skillfile` で入れるので対象外。取り込んだ例は `claude/hooks/japanese-guard.py`（入手元と更新手順は `claude/README.md` の「japanese-guard」）。
+
+- 無改変で置く。`git hash-object <ファイル>` の値が、上流のそのコミットの blob の SHA（`gh api 'repos/<owner>/<repo>/git/trees/<commit>?recursive=1'` で引ける）と一致することで確かめる。改変すると、ライセンスによっては変更した旨の表示が要る（Apache License 2.0 の 4(b) など）
+- 実行ビットも上流の mode に合わせる。contents API で取ったファイルは 644 になる
+- `LICENSE`・`NOTICE` など、ライセンスが配布に求める表記は `third_party/<名前>/` に置く。`claude/` の下に置くと `link_claude_files` が `~/.claude/` へリンクする
+- 入手元の URL・取り込んだコミット・更新手順を、配る先の README に書く
+
 ### コミットメッセージと main の履歴
 
 コミットメッセージは `feat(component):` 形式で記述する。サブジェクトは日本語で書く。
