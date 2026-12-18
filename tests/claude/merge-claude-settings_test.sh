@@ -79,7 +79,8 @@ hook_count() {
 # dotfiles 側の hook を 1 つ取る（これが「dotfiles 由来」の代表）
 shared_event=$(jq -r '.hooks | keys_unsorted[0]' "$SRC")
 shared_hook=$(jq -c --arg e "$shared_event" '.hooks[$e][0].hooks[0]' "$SRC")
-shared_total=$(jq '[.hooks[][] | .hooks[]] | length' "$SRC")
+# 状態ファイルは重複を除いて記録する。同じ hook を複数のイベントに配線していても 1 件
+shared_total=$(jq '[.hooks[][] | .hooks[]] | unique | length' "$SRC")
 
 # 中の $HOME は展開させず、文字列のまま hook の command として比べる
 # shellcheck disable=SC2016
