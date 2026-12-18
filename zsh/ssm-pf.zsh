@@ -2,13 +2,17 @@
 #
 # 接続の定義を 1 行 1 接続で標準入力に渡す。空行と # で始まる行は読み飛ばす。
 #
-#   <名前> <リージョン> <踏み台のインスタンス ID> <接続先ホスト> <接続先ポート> <ローカルポート>
+#   <名前> <リージョン> <踏み台> <接続先ホスト> <接続先ポート> <ローカルポート>
+#
+# 踏み台は EC2 のインスタンス ID か、ECS のタスクを指す ecs:<クラスター>:<コンテナ名>。
+# ECS のタスクの ID は起動のたびに変わるので、接続のたびにクラスターで実行中のタスクを探す。
 #
 # 定義はマシン固有なので dotfiles には置かない。~/.local/zsh/ に呼び出し用の関数を作る:
 #
 #   mydb() {
 #     ssm-pf mydb <<'EOF'
 #   db-prod ap-northeast-1 i-0123456789abcdef0 db.example.internal 5432 15432
+#   db-stg  ap-northeast-1 ecs:bastion:bastion db-stg.example.internal 5432 15433
 #   EOF
 #   }
 #
@@ -88,14 +92,50 @@ _ssm_pf_find() {
   return 1
 }
 
+# 踏み台の指定を start-session の --target の値にする。
+# ecs:<クラスター>:<コンテナ名> は、クラスターで実行中のタスクのそのコンテナを指す
+# ecs:<クラスター>_<タスク ID>_<ランタイム ID> にする。それ以外はそのまま返す
+#   _ssm_pf_target <名前> <リージョン> <踏み台>
+_ssm_pf_target() {
+  local name=$1 region=$2 target=$3 cluster container task runtime
+  if [[ $target != ecs:*:* ]]; then
+    print -r -- $target
+    return 0
+  fi
+  cluster=${${target#ecs:}%%:*} container=${target##*:}
+
+  task=$(aws ecs list-tasks --region $region --cluster $cluster --desired-status RUNNING \
+    --query 'taskArns[0]' --output text) || {
+    print -u2 "$name: クラスター $cluster のタスクを取得できない。aws の認証（aws login など）を確認する"
+    return 1
+  }
+  if [[ -z $task || $task == None ]]; then
+    print -u2 "$name: クラスター $cluster に実行中のタスクが無い"
+    return 1
+  fi
+
+  runtime=$(aws ecs describe-tasks --region $region --cluster $cluster --tasks $task \
+    --query "tasks[0].containers[?name=='$container'].runtimeId | [0]" --output text) || {
+    print -u2 "$name: クラスター $cluster のタスクを取得できない。aws の認証（aws login など）を確認する"
+    return 1
+  }
+  if [[ -z $runtime || $runtime == None ]]; then
+    print -u2 "$name: タスクにコンテナ $container のランタイム ID が無い。タスクの起動中なら少し待ってからやり直す（コンテナ名の誤りでも出る）"
+    return 1
+  fi
+
+  print -r -- "ecs:${cluster}_${task##*/}_${runtime}"
+}
+
 # 起動: バックグラウンドで起動し、ローカルポートの LISTEN が始まるまで待つ。
-# 待つ間に aws が終了したら（認証切れ・権限不足・踏み台の停止など）ログを表示して失敗を返す
+# 待つ間に aws が終了したら（認証切れ・権限不足・踏み台の停止、ECS のタスクの起動直後など）ログを表示して失敗を返す
 #   _ssm_pf_up <label> <定義の 6 列>
 _ssm_pf_up() {
   local label=$1 name=$2 region=$3 target=$4 host=$5 rport=$6 lport=$7
   local log=$(_ssm_pf_log_dir)/$name.log pid i
   local tries=$(( ${SSM_PF_TIMEOUT:-15} * 4 ))
 
+  target=$(_ssm_pf_target $name $region $target) || return 1
   mkdir -p ${log:h}
   # stdin を切らないと session-manager-plugin が端末の入力待ちで止まる
   aws ssm start-session --region $region --target $target \
@@ -110,7 +150,7 @@ _ssm_pf_up() {
       return 0
     fi
     if ! kill -0 $pid 2>/dev/null; then
-      print -u2 "$name: 起動に失敗した。aws の認証（aws login など）を確認する"
+      print -u2 "$name: 起動に失敗した。次の aws のエラーを確認する"
       cat $log >&2
       return 1
     fi

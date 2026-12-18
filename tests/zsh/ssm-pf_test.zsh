@@ -76,11 +76,25 @@ kill() {
   done
 }
 
-# STUB_AWS=ok: 引数を記録し、localPortNumber の LISTEN を作って終わる
-# STUB_AWS=fail: 認証エラーを出して終わる
-# STUB_AWS=hang: LISTEN を作らずに待ち続ける
+# aws ecs: STUB_ECS_TASK（list-tasks のタスク ARN）と STUB_ECS_RUNTIME（describe-tasks の
+#   ランタイム ID）を出す。未設定なら None。STUB_ECS=fail なら認証エラーを出して終わる
+# aws ssm start-session:
+#   STUB_AWS=ok: 引数を記録し、localPortNumber の LISTEN を作って終わる
+#   STUB_AWS=fail: 認証エラーを出して終わる
+#   STUB_AWS=hang: LISTEN を作らずに待ち続ける
 aws() {
   print -r -- "$*" >> $tmp/aws_args
+  if [[ $1 == ecs ]]; then
+    if [[ $STUB_ECS == fail ]]; then
+      print -u2 'Unable to locate credentials. You can configure credentials by running "aws login".'
+      return 255
+    fi
+    case $2 in
+      list-tasks) print -r -- ${STUB_ECS_TASK:-None} ;;
+      describe-tasks) print -r -- ${STUB_ECS_RUNTIME:-None} ;;
+    esac
+    return 0
+  fi
   case $STUB_AWS in
     ok)
       [[ $* =~ 'localPortNumber":\["([0-9]+)"' ]] || return 1
@@ -111,7 +125,7 @@ fzf() {
 reset_state() {
   rm -rf $tmp/listen $tmp/killed $tmp/aws_args $tmp/fzf_in $tmp/fzf_args
   mkdir -p $tmp/listen
-  unset STUB_AWS STUB_PICK STUB_ETIME SSM_PF_TIMEOUT
+  unset STUB_AWS STUB_PICK STUB_ETIME SSM_PF_TIMEOUT STUB_ECS STUB_ECS_TASK STUB_ECS_RUNTIME
 }
 
 defs='# コメント行
@@ -180,6 +194,45 @@ STUB_AWS=hang STUB_PICK=db-a SSM_PF_TIMEOUT=1
 out=$(print -r -- $defs | ssm-pf mylabel 2>&1)
 assert_eq "1" "$?" "タイムアウト: 終了コード"
 assert_match "db-a: 1 秒待っても localhost:15432 の待ち受けが始まらない*" "$out" "タイムアウト: 案内文"
+
+ecs_defs='db-ecs ap-northeast-1 ecs:my-cluster:app c.example.internal 5432 15433'
+
+# --- ssm-pf: ECS の踏み台は実行中のタスクのコンテナを --target にする ---
+reset_state
+STUB_AWS=ok STUB_PICK=db-ecs
+STUB_ECS_TASK=arn:aws:ecs:ap-northeast-1:123456789012:task/my-cluster/0123abcd
+STUB_ECS_RUNTIME=0123abcd-4567
+out=$(print -r -- $ecs_defs | ssm-pf mylabel 2>&1)
+assert_eq "0" "$?" "ECS: 終了コード"
+assert_match "db-ecs: localhost:15433 で待ち受け開始*" "$out" "ECS: 案内文"
+assert_match "*ecs list-tasks --region ap-northeast-1 --cluster my-cluster --desired-status RUNNING *" "$(< $tmp/aws_args)" "ECS: クラスターで実行中のタスクを探す"
+assert_match "*ecs describe-tasks --region ap-northeast-1 --cluster my-cluster --tasks arn:aws:ecs:ap-northeast-1:123456789012:task/my-cluster/0123abcd *name=='app'*" "$(< $tmp/aws_args)" "ECS: コンテナを名前で選ぶ"
+assert_match "*ssm start-session --region ap-northeast-1 --target ecs:my-cluster_0123abcd_0123abcd-4567 *" "$(< $tmp/aws_args)" "ECS: --target の形"
+
+# --- ssm-pf: ECS の踏み台にタスクが無ければ start-session を呼ばない ---
+reset_state
+STUB_AWS=ok STUB_PICK=db-ecs
+out=$(print -r -- $ecs_defs | ssm-pf mylabel 2>&1)
+assert_eq "1" "$?" "ECS タスクなし: 終了コード"
+assert_eq "db-ecs: クラスター my-cluster に実行中のタスクが無い" "$out" "ECS タスクなし: 案内文"
+assert_eq "0" "$(grep -c start-session $tmp/aws_args)" "ECS タスクなし: start-session を呼ばない"
+
+# --- ssm-pf: ECS のタスクの起動中（ランタイム ID が無い）なら待つよう案内する ---
+reset_state
+STUB_AWS=ok STUB_PICK=db-ecs
+STUB_ECS_TASK=arn:aws:ecs:ap-northeast-1:123456789012:task/my-cluster/0123abcd
+out=$(print -r -- $ecs_defs | ssm-pf mylabel 2>&1)
+assert_eq "1" "$?" "ECS 起動中: 終了コード"
+assert_eq "db-ecs: タスクにコンテナ app のランタイム ID が無い。タスクの起動中なら少し待ってからやり直す（コンテナ名の誤りでも出る）" "$out" "ECS 起動中: 案内文"
+assert_eq "0" "$(grep -c start-session $tmp/aws_args)" "ECS 起動中: start-session を呼ばない"
+
+# --- ssm-pf: ECS のタスクを取得できなければ認証の確認を案内する ---
+reset_state
+STUB_AWS=ok STUB_PICK=db-ecs STUB_ECS=fail
+out=$(print -r -- $ecs_defs | ssm-pf mylabel 2>&1)
+assert_eq "1" "$?" "ECS 取得失敗: 終了コード"
+assert_match "Unable to locate credentials.*
+db-ecs: クラスター my-cluster のタスクを取得できない。*" "$out" "ECS 取得失敗: aws のエラーと案内文"
 
 # --- ssm-pf: 何も選ばなければ何もしない ---
 reset_state
