@@ -20,31 +20,10 @@
 
 ## インストーラの構成
 
-`install.sh` はディレクトリ単位に分割されている。
+`install.sh` はディレクトリ単位に分割されている。ルートの `install.sh` が各ディレクトリの `install.sh` を順に実行し、各 `install.sh` は共通部の `utils/install-common.sh` を source する。
 
-- ルートの `install.sh`: 専用ディレクトリを持たない設定（`vimrc`, `tmux.conf`, `screenrc`, `sqliterc`, `direnvrc`, `editorconfig`, bash 用の `bashrc` / `aliases.bash`）の symlink と、各ディレクトリの `install.sh` の実行
-  - `editorconfig`（ドットなし）が `~/.editorconfig` へ配布する設定。`.editorconfig`（ドットあり）はこのリポジトリ自身に効かせる設定で、配布対象ではない
-- 各ディレクトリの `install.sh`（`git/`, `sheldon/`, `karabiner/`, `ghostty/`, `nix/`, `brew/`, `macos/`, `docker/`, `claude/`）: そのディレクトリに関する処理。ルートがこの順で実行する
-  - **順序の制約は「`nix/` より後に `docker/`・`claude/`・`macos/`」だけ。** `docker/` と `claude/` は設定を `jq` でマージし、`jq` は `nix/packages.nix` で入る（前に置くと jq が無いマシンの初回実行でマージがスキップされ、2 回目まで反映されない）。`macos/` は ことえりの候補ウィンドウに `nix/firge.nix` が入れるフォントを指定するため、前に置くと初回実行でフォントが無いまま設定が入る。残りのディレクトリの順序に意味は無い
-  - `docker/` と `claude/` の前で `nix-daemon.sh` を読み込む必要があるため、ループが 2 つに分かれている。**後半のループには `jq` が要る 2 つだけを置く**（それ以外を混ぜると、そこにいる理由をコメントで説明できなくなる）。`nix/` より後という制約しか無い `macos/` は前半のループの末尾で足りる
-- `zsh/install.sh` はループに入れず、`$SHELL` が zsh のときだけ case 分岐から実行する（`fish/`・bash 用のリンクも同じ分岐にある）
-- `utils/install-common.sh`: 各 `install.sh` が source する共通部（`link_config()`・`merge_config()`・`log_tag()`・`notice()` など）。**`install.sh` か `utils/` を変更するときは、先に `utils/AGENTS.md`（共通部の関数の挙動・出力の書式・テスト・`[dropped]` からの復旧）を読む**
-
-規約:
-
-- 各 `install.sh` は先頭で `DOTFILES` を自前で解決して `utils/install-common.sh` を source する。単体でも実行できる（例: `./claude/install.sh`）
-- ルートは `sh "$DOTFILES/<dir>/install.sh" || exit $?` で呼ぶ。**各サブは末尾で明示的に `exit 0` する**。これが無いと最後のコマンド（`home-manager switch`、`brew bundle`、`ln` など）の失敗がそのままスクリプトの終了ステータスになり、後続のディレクトリが丸ごとスキップされる（分割前は 1 プロセスで、失敗しても後続が走っていた）
-- 意図的に全体を止めたいときだけ `exit 1` する（現状は `refuse_worktree()` と `nix/install.sh` の `DOTFILES_MACHINE` 未設定のみ）
-- サブプロセスなので、サブ側の環境変数・PATH の変更はルートへ届かない。Nix を初めて入れた回に `docker/install.sh` と `claude/install.sh` が `jq` / `gh` を見つけられるよう、ルートは `nix` の直後に `nix-daemon.sh` を読み込む
-- `fish/` と `fzf/` はディレクトリごとリンク先（`~/.config/fish`, `~/.fzf`）へ symlink するため、中に `install.sh` を置くとインストーラまでリンク先に配られる。この 2 つはルートの `install.sh` でリンクする
-- `claude/install.sh` と `claude/Skillfile` は `link_claude_files` の `find` で除外している。除外しないと `~/.claude/` へリンクされる
-- **アプリ自身が書き込む設定ファイルは `link_config()` ではなく `merge_config()` を使う。** リンクを張るとアプリが書いたマシン固有の値が dotfiles 側へ流れ込み、逆に dotfiles 側の内容で置き換えるとその値が失われる。dotfiles 側は共有したいキーだけを持ち、`dst` にしか無いキーは触らない。該当するのは `claude/settings.json`、`claude/mcp-servers.json`、`docker/config.json`、`karabiner/profile-defaults.json` の 4 つ
-  - `claude/settings.json`: Claude Code が `model` / `effortLevel` / `autoMode` を書き込む。`hooks` は dotfiles が配った hook だけを入れ替え、他のアプリが足した hook は残す。仕組みは `claude/README.md` の「settings.json をマージ方式にしている理由」
-  - `claude/mcp-servers.json`: 配布先は `~/.claude.json`（Claude Code がセッション状態やプロジェクト履歴を書き込む）。詳細は `claude/README.md` の「mcpServers の共有（mcp-servers.json）」
-  - `docker/config.json`: Docker Desktop が `credsStore` / `currentContext` / `plugins` / `features` を書き込む。dotfiles 側が持つのは `detachKeys` だけで、フィルタは既定のまま
-  - `karabiner/profile-defaults.json`: 配布先は `~/.config/karabiner/karabiner.json`。詳細は `karabiner/AGENTS.md` を参照
-  - **配列は再帰マージされず `src` の内容で置換される。** `dst` にしか無い配列要素（`permissions.allow` に「常に許可」で追加されたルールなど）は失われる。消える要素は `[dropped]` で列挙され、マージ前の `dst` は `.premerge.<ts>` に退避される。復旧手順は `utils/AGENTS.md`
-  - `merge_config` は以前のバージョンが張った symlink を見つけたら、内容を実体へコピーし直してからマージする（リンクのまま書き込むと `src` を書き換えるため）。これらのファイルを新たに symlink 管理へ戻さないこと
+- **`install.sh` か `utils/` を変更するとき、新しい設定をインストーラに足すときは、先に `utils/AGENTS.md` を読む。** ディレクトリの実行順の制約、サブの `install.sh` の規約（末尾の `exit 0` など）、共通部の関数の挙動・出力の書式・テストがそこにある
+- **アプリ自身が書き込む設定ファイルは symlink にせず `merge_config()` で配る。** 該当するのは `claude/settings.json`、`claude/mcp-servers.json`、`docker/config.json`、`karabiner/profile-defaults.json` の 4 つで、新たに symlink 管理へ戻さない。配列は再帰マージされず dotfiles 側の内容で置き換わるので、配布先にしか無い要素（「常に許可」で足された `permissions.allow` のルールなど）は消える。ファイルごとの扱いと `[dropped]` からの復旧は `utils/AGENTS.md`
 
 ## 作業時の注意事項
 
@@ -82,11 +61,8 @@ worktree にあるスキル・エージェント定義の変更は、`~/.claude/
 - `zsh/` 配下のスクリプト（`check.zsh`・`load-log.zsh`）を変更するときは、先に `zsh/AGENTS.md`（対応するテストと挙動の制約）を読む
 
 ### Nix/Flake 管理
-- `nix/` 配下を変更するときは、先に `nix/AGENTS.md`（マシンごとの構成、パッケージの置き場所）を読む
+- `nix/` 配下を変更するとき、`nix flake check` など評価を伴う nix コマンドを流すときは、先に `nix/AGENTS.md`（マシンごとの構成、パッケージの置き場所、`--impure` が要る理由）を読む
 - `flake.lock` は自動生成。手書き編集せず `nix flake update` で更新する
-- `nix flake check --impure` で構文確認可
-  - `--impure` 必須: `nix/home.nix` が `builtins.getEnv` で `USER` / `HOME` を取得しているため、pure 評価では両者が空文字列になり `home.homeDirectory` の型エラー（`is not of type 'absolute path'`）で失敗する
-  - `flake check` だけでなく `nix build` / `home-manager switch --flake .#$DOTFILES_MACHINE --impure` など評価を伴うコマンドすべてに `--impure` が要る
 - **このリポジトリを shallow clone で置かない。** nix が flake の `revCount` を得られず `getting Git object '<sha>': object not found` で失敗する。判定と解消は `nix/AGENTS.md`
 
 ### Claude Code 設定
