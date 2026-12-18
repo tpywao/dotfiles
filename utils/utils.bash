@@ -23,6 +23,7 @@ is_linux() {
 # 未クオートの複数語をそのまま渡せるようにする (フラグを渡したい場合は claude を直接使う)
 # 軽量 Q&A 用途のため haiku + ツール/MCP/セッション保存なしでトークン消費を抑える。
 # --bare は認証が ANTHROPIC_API_KEY 限定になる (OAuth 不可) ため使わない
+# 翻訳など英語で答えさせる質問を japanese-guard の Stop hook に差し戻させないよう止める
 ask() {
-  claude -p --model haiku --tools "" --strict-mcp-config --no-session-persistence "$*"
+  JAPANESE_GUARD_DISABLE=1 claude -p --model haiku --tools "" --strict-mcp-config --no-session-persistence "$*"
 }

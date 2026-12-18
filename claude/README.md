@@ -68,8 +68,18 @@ MCP サーバーの登録先 `~/.claude.json` は、Claude Code 自身がセッ�
 | `inject-context.sh` | SessionStart | session_id・ブランチ名・working tree の状態をコンテキストに注入 |
 | `agent-status.sh` | Stop | 作業の状態が変わったときに `agent-status` スキルでのシートへの記録を促す（詳細は「agent-status」の節） |
 | `update-usage.sh` | SessionStart | `usage/collect.py` をバックグラウンド起動（セッション開始を遅延させない） |
+| `japanese-guard.py` | Stop / PreToolUse (`mcp__.*__wrap_up`) | ターンの本文が英語主体なら、終了させずに日本語で書き直させる（詳細は「japanese-guard」の節） |
 
 このほか UserPromptSubmit に `codegraph prompt-hook` が配線されている（スクリプトではなく `settings.json` に直接記述）。
+
+### japanese-guard（英語の応答の差し戻し）
+
+`japanese-guard.py` は外部のリポジトリ https://github.com/minorun365/claude-code-japanese-guard の `hooks/japanese-guard.py` を、コミット `3e7531b` の時点のまま無改変で取り込んだもの。Apache License 2.0 のため、上流の `LICENSE` と `NOTICE` を `third_party/claude-code-japanese-guard/` に置いている（`claude/` の下に置くと `~/.claude/` へリンクされるため外に出している）。
+
+- **判定**: ターン末に本文の英字数と日本語の文字数を数え、英字が日本語の 3 倍を超えたら `decision: block` で書き直させる。コードブロック・インラインコード・URL・JSON だけの回答・英字 25 字未満の短い返事は対象外。差し戻しは 1 ターン 1 回まで。閾値は `JAPANESE_GUARD_*` の環境変数で変えられる（一覧は上流の README）
+- **無効化**: `JAPANESE_GUARD_DISABLE=1` で何もしなくなる。`claude -p` で英語の出力が欲しいときに付ける
+- **`agent-status.sh` との関係**: どちらも `stop_hook_active` が立っていると何もしない。片方が差し戻した直後のターン終わりでは、もう片方は判定しない（`agent-status.sh` は状態を更新せずに抜けるので、記録の催促は次のターン終わりに回る）
+- **更新するとき**: 上流の新しいコミットの `hooks/japanese-guard.py`・`LICENSE`・`NOTICE` で置き換え、この節のコミットを書き換える。ファイルは改変しない（改変すると Apache License 2.0 の 4(b) により変更した旨の表示が要る）。`git hash-object` の値が上流の blob の SHA と一致することで無改変を確かめられる
 
 ### agent-status（作業状況のシート）
 

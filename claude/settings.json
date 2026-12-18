@@ -52,6 +52,15 @@
             "command": "$HOME/.claude/hooks/block-dangerous.sh"
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*__wrap_up",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/japanese-guard.py"
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -75,6 +84,10 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/agent-status.sh"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/japanese-guard.py"
           }
         ]
       }
