@@ -85,7 +85,7 @@ worktree にあるスキル・エージェント定義の変更は、`~/.claude/
   - サブディレクトリの `AGENTS.md` は、ルートで起動したセッションに自動では載らないことがある。Claude Code はそのディレクトリのファイルを Read したときに読み足すが、Codex は起動時にルートから cwd までの分しか読まない。サブディレクトリに `AGENTS.md` を足したら、ルートのこのファイルの該当節から名指しで参照する
 
 ### AI ツール環境（ai-tools）
-- ccusage / codegraph を Nix flake で提供する。パッケージング方式と更新手順は `ai-tools/AGENTS.md`
+- codegraph を Nix flake で提供する。パッケージング方式と更新手順は `ai-tools/AGENTS.md`
 
 ### macOS システム設定（macos）
 - `macos/` 配下を変更するときは、先に `macos/AGENTS.md`（`defaults` の型・bool の書き方・入れてはいけない値・テスト）を読む

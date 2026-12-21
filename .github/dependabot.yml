@@ -24,7 +24,7 @@ updates:
       flake-inputs:
         patterns: ["*"]
 
-  # ccusage / codegraph。flake.nix の npmDepsHash は
+  # codegraph。flake.nix の npmDepsHash は
   # .github/workflows/dependabot-npm-deps-hash.yml が PR 上で再計算する
   - package-ecosystem: "npm"
     directory: "/ai-tools"
