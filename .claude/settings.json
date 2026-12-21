@@ -12,7 +12,6 @@
   },
   "permissions": {
     "allow": [
-      "Bash(ccusage *)",
       "Bash(ghostty +show-config *)",
       "Bash(ghostty +validate-config *)",
       "Bash(shellcheck *)"
