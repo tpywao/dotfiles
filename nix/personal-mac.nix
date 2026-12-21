@@ -8,7 +8,7 @@
   # マシン固有: aarch64-darwin への ai-tools 統合
   # home.packages はリスト型オプションで common.nix の定義と自動的に concat される
   home.packages = [
-    # ccusage / codegraph は package-lock.json で固定した単一 derivation
+    # codegraph は package-lock.json で固定した derivation
     ai-tools-pkgs.ai-tools
     ai-tools-pkgs.ax
     ai-tools-pkgs.actionlint

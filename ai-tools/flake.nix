@@ -36,7 +36,7 @@
             ];
           };
 
-          npmDepsHash = "sha256-nFCdUMEkNx2aeBL8nurCzcLHO57t1zBxOHFPnrhkTWU=";
+          npmDepsHash = "sha256-bEbI8o9S5LUw19NrU5kkTJwk3uFx++TsvJnvN2wQIps=";
           # fetcher 形式を明示(lockfile 更新時は npmDepsHash と合わせて再計算)
           npmDepsFetcherVersion = 2;
 
@@ -53,15 +53,8 @@
             mkdir -p $out/lib
             cp -r node_modules $out/lib/node_modules
 
-            # ccusage の native バイナリは tarball に実行ビットが無く bin 宣言も無い
-            # (本体ランチャーが実行時に chmod する設計)。read-only store では
-            # 実行時 chmod が EPERM になるため、ビルド時に付与する
-            chmod +x $out/lib/node_modules/@ccusage/ccusage-*/bin/*
-
-            for tool in ccusage codegraph; do
-              makeWrapper "$out/lib/node_modules/.bin/$tool" "$out/bin/$tool" \
-                --prefix PATH : "${pkgs.nodejs}/bin"
-            done
+            makeWrapper "$out/lib/node_modules/.bin/codegraph" "$out/bin/codegraph" \
+              --prefix PATH : "${pkgs.nodejs}/bin"
 
             runHook postInstall
           '';
@@ -69,7 +62,7 @@
       in
       {
         packages = {
-          # ccusage / codegraph は同一 derivation から提供
+          # codegraph は package-lock.json で固定した derivation から提供
           ai-tools = ai-tools-npm;
           default = ai-tools-npm;
 
